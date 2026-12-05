@@ -31,9 +31,9 @@ Dans ce mode, la commande `/inactifs` n'est pas disponible : elle demande que le
 1. **Portail développeur** (https://discord.com/developers/applications → votre application → *Bot*) :
    - activez **Server Members Intent** (obligatoire) ;
    - régénérez le token si celui-ci a été partagé quelque part (*Reset Token*).
-2. **Inviter le bot** sur le serveur (permissions *Voir les salons*, *Envoyer des messages*, *Joindre des fichiers*, *Lire l'historique des messages*) :
+2. **Inviter le bot** sur le serveur (permissions *Voir les salons*, *Envoyer des messages*, *Intégrer des liens*, *Joindre des fichiers*, *Lire l'historique des messages*) :
    ```
-   https://discord.com/oauth2/authorize?client_id=1578773403282706603&scope=bot+applications.commands&permissions=101376
+   https://discord.com/oauth2/authorize?client_id=1578773403282706603&scope=bot+applications.commands&permissions=117760
    ```
    Pour qu'il lise *tous* les salons, donnez-lui accès aux salons privés (ou un rôle qui les voit).
 3. **Lancer le bot en continu** (optionnel, donne accès à `/inactifs`, demande Node.js 18 ou plus récent) :

@@ -1,7 +1,7 @@
 // Mode « scan ponctuel » : se connecte, scanne, poste le résultat dans le salon, puis s'arrête.
 // Utilisé par la GitHub Action (pas besoin d'héberger le bot en continu).
 require('dotenv').config();
-const { Client, GatewayIntentBits } = require('discord.js');
+const { Client, GatewayIntentBits, PermissionFlagsBits } = require('discord.js');
 const { scanGuild } = require('./scanner');
 const { buildReport } = require('./report');
 const stateStore = require('./state');
@@ -20,6 +20,25 @@ client.once('clientReady', async () => {
     console.log(`Connecté en tant que ${client.user.tag}`);
     const guild = await client.guilds.fetch(GUILD_ID);
     const channel = await guild.channels.fetch(CHANNEL_ID);
+
+    // Vérifie avant le scan que le bot pourra poster le résultat.
+    const needed = {
+      ViewChannel: 'Voir le salon',
+      SendMessages: 'Envoyer des messages',
+      EmbedLinks: 'Intégrer des liens',
+      AttachFiles: 'Joindre des fichiers',
+    };
+    const perms = channel.permissionsFor(guild.members.me);
+    const missing = Object.entries(needed)
+      .filter(([flag]) => !perms?.has(PermissionFlagsBits[flag]))
+      .map(([, label]) => label);
+    if (missing.length) {
+      throw new Error(
+        `Le bot ne peut pas poster dans #${channel.name} (${CHANNEL_ID}). ` +
+          `Permissions manquantes : ${missing.join(', ')}. ` +
+          'Modifiez le salon → Permissions → ajoutez le bot (ou son rôle) avec ces permissions.',
+      );
+    }
 
     const state = stateStore.load();
     if (FULL_SCAN === 'true') {
