@@ -51,8 +51,27 @@ client.once('clientReady', async () => {
     stateStore.save(state);
     console.log(`Scan terminé : ${result.channels} salons, ${result.messages} nouveaux messages.`);
 
-    await channel.send(await buildReport(guild, state, result));
-    console.log('Résultat posté dans le salon.');
+    // Essaie plusieurs formats, du plus riche au plus simple, et journalise ce qui bloque.
+    const withMentions = await buildReport(guild, state, result);
+    const withNames = await buildReport(guild, state, result, { mentions: false });
+    const attempts = [
+      ['carte avec mentions + fichier', withMentions.embedMessage],
+      ['carte avec noms (sans mentions) + fichier', withNames.embedMessage],
+      ['texte + fichier', withNames.textMessage],
+      ['texte seul', withNames.textOnly],
+    ];
+    let sent = false;
+    for (const [label, payload] of attempts) {
+      try {
+        await channel.send(payload);
+        console.log(`Résultat posté dans le salon (format : ${label}).`);
+        sent = true;
+        break;
+      } catch (err) {
+        console.warn(`Échec de l'envoi (format : ${label}) : [${err.code}] ${err.message}`);
+      }
+    }
+    if (!sent) throw new Error("Impossible de poster dans le salon, quel que soit le format (voir les erreurs ci-dessus).");
   } catch (err) {
     console.error(err);
     code = 1;

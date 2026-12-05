@@ -5,7 +5,7 @@ function fmtDate(d) {
   return d ? d.toISOString().slice(0, 10) : '?';
 }
 
-async function buildReport(guild, state, result) {
+async function buildReport(guild, state, result, { mentions = true } = {}) {
   const members = await guild.members.fetch();
   const humans = members.filter((m) => !m.user.bot);
   const silent = humans
@@ -17,8 +17,8 @@ async function buildReport(guild, state, result) {
   );
   const preview = silent
     .first(30)
-    .map((m) => `<@${m.id}>`)
-    .join(' ');
+    .map((m) => (mentions ? `<@${m.id}>` : m.displayName.replace(/([*_~`|>\\])/g, '\\$1')))
+    .join(mentions ? ' ' : ', ');
 
   const embed = new EmbedBuilder()
     .setTitle('Membres n’ayant jamais parlé')
@@ -50,8 +50,17 @@ async function buildReport(guild, state, result) {
       ]
     : [];
 
+  const summary =
+    `**Membres n’ayant jamais parlé : ${silent.size} / ${humans.size}**\n` +
+    `Salons lus : ${result.channels} — nouveaux messages lus : ${result.messages}` +
+    (result.skipped.length ? `\n⚠️ Salons inaccessibles : ${result.skipped.slice(0, 20).join(', ')}` : '');
+
   // allowedMentions vide : on affiche les mentions sans notifier les personnes.
-  return { content: '', embeds: [embed], files, allowedMentions: { parse: [] } };
+  return {
+    embedMessage: { content: '', embeds: [embed], files, allowedMentions: { parse: [] } },
+    textMessage: { content: summary.slice(0, 2000), files, allowedMentions: { parse: [] } },
+    textOnly: { content: summary.slice(0, 2000), allowedMentions: { parse: [] } },
+  };
 }
 
 module.exports = { buildReport };

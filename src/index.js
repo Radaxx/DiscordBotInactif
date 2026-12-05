@@ -94,7 +94,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     stateStore.save(state);
 
     await interaction.editReply('⏳ Récupération de la liste des membres…');
-    const report = await buildReport(guild, state, result);
+    const report = (await buildReport(guild, state, result)).embedMessage;
     // Le jeton d'une interaction expire après 15 min : si le scan a été long, on poste directement.
     await interaction.editReply(report).catch(() => interaction.channel.send(report));
   } catch (err) {
