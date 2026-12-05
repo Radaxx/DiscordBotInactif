@@ -3,10 +3,10 @@
 require('dotenv').config();
 const { Client, GatewayIntentBits, PermissionFlagsBits } = require('discord.js');
 const { scanGuild } = require('./scanner');
-const { buildReport } = require('./report');
+const { buildReport, memberNames, hasSpoken } = require('./report');
 const stateStore = require('./state');
 
-const { DISCORD_TOKEN, GUILD_ID, CHANNEL_ID, FULL_SCAN } = process.env;
+const { DISCORD_TOKEN, GUILD_ID, CHANNEL_ID, FULL_SCAN, CHECK_USERS } = process.env;
 if (!DISCORD_TOKEN || !GUILD_ID || !CHANNEL_ID) {
   console.error('Variables manquantes : DISCORD_TOKEN, GUILD_ID et CHANNEL_ID sont obligatoires.');
   process.exit(1);
@@ -49,10 +49,32 @@ client.once('clientReady', async () => {
     if (FULL_SCAN === 'true') {
       console.log('Option « complet » cochée : on repart de zéro et on relit tout.');
       state.speakers.clear();
+      state.aliases.clear();
       state.lastSeen = {};
     }
 
-    const result = await scanGuild(guild, state, (t) => console.log(t));
+    // Mode diagnostic : on suit des membres précis pendant le scan.
+    const watch = new Map();
+    for (const id of (CHECK_USERS ?? '').split(/[\s,;]+/).filter(Boolean)) {
+      const m = await guild.members.fetch(id).catch(() => null);
+      if (!m) {
+        console.log(`[diagnostic] ${id} : membre introuvable sur le serveur.`);
+        continue;
+      }
+      watch.set(id, { label: `${m.user.tag} (${m.displayName})`, names: new Set(memberNames(m)), found: 0, relayed: 0, member: m });
+    }
+    if (watch.size && FULL_SCAN !== 'true') {
+      console.log('[diagnostic] ⚠️ « complet » n\'est pas coché : seuls les NOUVEAUX messages seront examinés.');
+    }
+
+    const result = await scanGuild(guild, state, (t) => console.log(t), watch);
+    if (result.skipped.length) console.log(`Salons/fils inaccessibles au bot : ${result.skipped.join(', ')}`);
+    for (const w of watch.values()) {
+      console.log(
+        `[diagnostic] ${w.label} : ${w.found} message(s) trouvé(s), ${w.relayed} message(s) relayé(s) à son nom → ` +
+          (hasSpoken(w.member, state) ? 'compté comme ayant parlé.' : 'compté comme SILENCIEUX.'),
+      );
+    }
     state.lastFullScan = new Date().toISOString();
     stateStore.save(state);
     console.log(`Scan terminé : ${result.channels} salons, ${result.messages} nouveaux messages.`);

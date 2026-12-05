@@ -77,6 +77,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     if (interaction.options.getBoolean('complet')) {
       state.speakers.clear();
+      state.aliases.clear();
       state.lastSeen = {};
     }
 

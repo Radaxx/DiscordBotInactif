@@ -7,6 +7,10 @@ on:
         description: "Tout relire depuis le début (sinon : seulement les nouveaux messages)"
         type: boolean
         default: false
+      verifier:
+        description: "Diagnostic : ID(s) de membre(s) à vérifier, séparés par des virgules (cocher « complet »)"
+        type: string
+        default: ""
       salon:
         description: "ID du salon où poster le résultat (vide = salon par défaut)"
         type: string
@@ -45,6 +49,7 @@ jobs:
           GUILD_ID: "1569153457204633740"
           CHANNEL_ID: ${{ inputs.salon || vars.CHANNEL_ID || '1569153457837834293' }}
           FULL_SCAN: ${{ inputs.complet }}
+          CHECK_USERS: ${{ inputs.verifier }}
 
       - name: Sauvegarder l'état
         if: always()

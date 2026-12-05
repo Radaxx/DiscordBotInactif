@@ -10,12 +10,14 @@ function load() {
     const raw = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
     return {
       speakers: new Set(raw.speakers ?? []),
+      // noms affichés par des webhooks/relais (ex. chat de guilde du jeu)
+      aliases: new Set(raw.aliases ?? []),
       // channelId -> id du message le plus récent déjà lu
       lastSeen: raw.lastSeen ?? {},
       lastFullScan: raw.lastFullScan ?? null,
     };
   } catch {
-    return { speakers: new Set(), lastSeen: {}, lastFullScan: null };
+    return { speakers: new Set(), aliases: new Set(), lastSeen: {}, lastFullScan: null };
   }
 }
 
@@ -26,6 +28,7 @@ function save(state) {
     tmp,
     JSON.stringify({
       speakers: [...state.speakers],
+      aliases: [...state.aliases],
       lastSeen: state.lastSeen,
       lastFullScan: state.lastFullScan,
     }),

@@ -1,5 +1,16 @@
 // Construit le message de résultat (embed + fichier) à partir de l'état du scan.
 const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
+const { normName } = require('./scanner');
+
+/** Noms sous lesquels un membre peut apparaître dans un message relayé. */
+function memberNames(m) {
+  return [m.user.username, m.user.globalName, m.nickname, m.displayName].filter(Boolean).map(normName);
+}
+
+/** Vrai si le membre a parlé (directement, ou via un relais/webhook portant son nom). */
+function hasSpoken(m, state) {
+  return state.speakers.has(m.id) || memberNames(m).some((n) => state.aliases.has(n));
+}
 
 function fmtDate(d) {
   return d ? d.toISOString().slice(0, 10) : '?';
@@ -10,7 +21,7 @@ async function buildReport(guild, state, result, { mentions = true, members } = 
   members ??= await guild.members.fetch();
   const humans = members.filter((m) => !m.user.bot);
   const silent = humans
-    .filter((m) => !state.speakers.has(m.id))
+    .filter((m) => !hasSpoken(m, state))
     .sort((a, b) => (a.joinedTimestamp ?? 0) - (b.joinedTimestamp ?? 0));
 
   const lines = silent.map(
@@ -64,4 +75,4 @@ async function buildReport(guild, state, result, { mentions = true, members } = 
   };
 }
 
-module.exports = { buildReport };
+module.exports = { buildReport, memberNames, hasSpoken };
