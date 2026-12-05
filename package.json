@@ -1,0 +1,23 @@
+{
+  "name": "discord-bot-inactif",
+  "version": "1.0.0",
+  "description": "Bot Discord qui liste les membres n'ayant jamais parlé",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Radaxx/DiscordBotInactif.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Radaxx/DiscordBotInactif/issues"
+  },
+  "homepage": "https://github.com/Radaxx/DiscordBotInactif#readme",
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^18.0.10"
+  }
+}

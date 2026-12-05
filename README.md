@@ -1,0 +1,34 @@
+# DiscordBotInactif
+
+Bot Discord qui liste les membres du serveur qui **n'ont jamais envoyé de message**.
+
+## Fonctionnement
+
+- La commande `/inactifs` ne marche que dans le salon configuré (`CHANNEL_ID`). Par défaut, elle est réservée aux membres qui ont la permission *Gérer le serveur*.
+- Le bot lit l'historique de tous les salons textuels qu'il peut voir : salons texte, annonces, chats des salons vocaux, fils actifs et fils publics archivés, forums.
+- Il note chaque auteur, puis compare avec la liste des membres (les bots sont exclus).
+- Il répond avec un résumé (30 mentions au maximum, **sans notifier** les personnes) et un fichier `membres-silencieux.tsv` qui contient la liste complète (pseudo, nom affiché, ID, date d'arrivée), du membre le plus ancien au plus récent.
+- Le résultat est enregistré dans `data/state.json`. Les scans suivants ne lisent que les **nouveaux** messages, ce qui les rend rapides. Pendant que le bot tourne, il note aussi en direct les personnes qui écrivent.
+- `/inactifs complet:True` repart de zéro et relit tout l'historique.
+
+> Limites : un message supprimé avant le scan ne compte pas. Les salons que le bot ne peut pas lire sont signalés dans la réponse. Les fils privés archivés ne sont pas lus. Parler uniquement en vocal ne compte pas comme « avoir parlé ».
+
+## Installation
+
+1. **Portail développeur** (https://discord.com/developers/applications → votre application → *Bot*) :
+   - activez **Server Members Intent** (obligatoire) ;
+   - régénérez le token si celui-ci a été partagé quelque part (*Reset Token*).
+2. **Inviter le bot** sur le serveur (permissions *Voir les salons*, *Envoyer des messages*, *Joindre des fichiers*, *Lire l'historique des messages*) :
+   ```
+   https://discord.com/oauth2/authorize?client_id=1578773403282706603&scope=bot+applications.commands&permissions=101376
+   ```
+   Pour qu'il lise *tous* les salons, donnez-lui accès aux salons privés (ou un rôle qui les voit).
+3. **Lancer le bot** (Node.js 18 ou plus récent) :
+   ```bash
+   npm install
+   cp .env.example .env   # puis collez votre token dans DISCORD_TOKEN
+   npm start
+   ```
+4. Dans le salon configuré, tapez `/inactifs`.
+
+Le bot doit tourner en continu (PC allumé, VPS, Raspberry Pi…) pour répondre aux commandes.
