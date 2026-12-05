@@ -113,42 +113,81 @@ async function scanChannel(channel, state, watch) {
   return count;
 }
 
+const TYPE_LABELS = {
+  [ChannelType.GuildText]: 'texte',
+  [ChannelType.GuildAnnouncement]: 'annonces',
+  [ChannelType.GuildVoice]: 'vocal',
+  [ChannelType.GuildStageVoice]: 'conférence',
+  [ChannelType.GuildForum]: 'forum',
+  [ChannelType.GuildMedia]: 'médias',
+  [ChannelType.PublicThread]: 'fil',
+  [ChannelType.PrivateThread]: 'fil privé',
+  [ChannelType.AnnouncementThread]: 'fil',
+};
+
+/** Permissions manquantes au bot pour lire un salon (liste vide si tout va bien). */
+function missingReadPerms(channel, me) {
+  const perms = channel.permissionsFor(me);
+  const out = [];
+  if (!perms?.has(PermissionFlagsBits.ViewChannel)) out.push('Voir le salon');
+  if (!perms?.has(PermissionFlagsBits.ReadMessageHistory)) out.push("Lire l'historique");
+  return out;
+}
+
 /**
  * Scanne tout le serveur. `onProgress(text)` est appelé régulièrement.
- * Retourne { channels, messages, skipped }.
+ * Retourne { channels, messages, skipped } ; skipped = [{ id, name, reason }].
  */
 async function scanGuild(guild, state, onProgress, watch) {
   const me = guild.members.me;
   await guild.channels.fetch();
 
-  const skipped = [];
-  const targets = [...guild.channels.cache.values()].filter(
-    (c) => TEXT_TYPES.has(c.type) && canRead(c, me),
-  );
-  const threads = await collectThreads(guild, me, (c) => skipped.push(c.name));
-  for (const t of threads) {
-    if (canRead(t, me)) targets.push(t);
-    else skipped.push(t.name);
+  const skipped = new Map();
+  const skip = (c, reason) => skipped.set(c.id, { id: c.id, name: c.name, reason });
+
+  // Inventaire de tous les salons pouvant contenir des messages.
+  const all = [...guild.channels.cache.values()].filter((c) => TEXT_TYPES.has(c.type) || THREAD_PARENT_TYPES.has(c.type));
+  for (const c of all) {
+    const missing = missingReadPerms(c, me);
+    if (missing.length) skip(c, `manque : ${missing.join(', ')}`);
   }
 
+  const targets = all.filter((c) => TEXT_TYPES.has(c.type) && !skipped.has(c.id));
+  const threads = await collectThreads(guild, me, (c, err) => {
+    if (!skipped.has(c.id)) skip(c, `fils archivés illisibles (${err.message})`);
+  });
+  for (const t of threads) {
+    if (canRead(t, me)) targets.push(t);
+    else skip(t, 'fil illisible');
+  }
+
+  const perChannel = new Map();
   let messages = 0;
   for (let i = 0; i < targets.length; i++) {
     const ch = targets[i];
     await onProgress?.(`Lecture de #${ch.name} (${i + 1}/${targets.length}) — ${messages} messages lus`);
     try {
-      messages += await scanChannel(ch, state, watch);
+      const n = await scanChannel(ch, state, watch);
+      perChannel.set(ch.id, n);
+      messages += n;
     } catch (err) {
-      skipped.push(ch.name);
-      console.warn(`Salon ignoré #${ch.name}: ${err.message}`);
+      skip(ch, `erreur : ${err.message}`);
     }
   }
 
-  // Salons non lisibles par le bot : signalés pour que l'admin ajuste les permissions.
-  for (const c of guild.channels.cache.values()) {
-    if (TEXT_TYPES.has(c.type) && !canRead(c, me)) skipped.push(c.name);
+  // Récapitulatif dans le journal : chaque salon, son type et ce qui a été lu.
+  console.log('--- Récapitulatif des salons ---');
+  for (const c of [...all, ...threads]) {
+    const label = TYPE_LABELS[c.type] ?? `type ${c.type}`;
+    const where = c.parent && c.isThread() ? ` (dans #${c.parent.name})` : '';
+    let status;
+    if (skipped.has(c.id)) status = `❌ ${skipped.get(c.id).reason}`;
+    else if (perChannel.has(c.id)) status = `✅ ${perChannel.get(c.id)} nouveaux messages`;
+    else status = '— messages contenus dans ses fils/posts';
+    console.log(`#${c.name} [${label}, ${c.id}]${where} : ${status}`);
   }
 
-  return { channels: targets.length, messages, skipped: [...new Set(skipped)] };
+  return { channels: targets.length, messages, skipped: [...skipped.values()] };
 }
 
 module.exports = { scanGuild, normName };

@@ -68,7 +68,6 @@ client.once('clientReady', async () => {
     }
 
     const result = await scanGuild(guild, state, (t) => console.log(t), watch);
-    if (result.skipped.length) console.log(`Salons/fils inaccessibles au bot : ${result.skipped.join(', ')}`);
     for (const w of watch.values()) {
       console.log(
         `[diagnostic] ${w.label} : ${w.found} message(s) trouvé(s), ${w.relayed} message(s) relayé(s) à son nom → ` +

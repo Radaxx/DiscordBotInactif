@@ -50,7 +50,8 @@ async function buildReport(guild, state, result, { mentions = true, members } = 
   if (result.skipped.length) {
     embed.addFields({
       name: '⚠️ Salons inaccessibles (permissions manquantes)',
-      value: result.skipped.slice(0, 20).map((n) => `#${n}`).join(', ').slice(0, 1024),
+      // <#id> : Discord affiche le vrai nom du salon à l'utilisateur, même si le bot ne le voit pas.
+      value: result.skipped.slice(0, 15).map((c) => `<#${c.id}> — ${c.reason}`).join('\n').slice(0, 1024),
     });
   }
 
@@ -65,7 +66,7 @@ async function buildReport(guild, state, result, { mentions = true, members } = 
   const summary =
     `**Membres n’ayant jamais parlé : ${silent.size} / ${humans.size}**\n` +
     `Salons lus : ${result.channels} — nouveaux messages lus : ${result.messages}` +
-    (result.skipped.length ? `\n⚠️ Salons inaccessibles : ${result.skipped.slice(0, 20).join(', ')}` : '');
+    (result.skipped.length ? `\n⚠️ Salons inaccessibles : ${result.skipped.slice(0, 15).map((c) => `<#${c.id}>`).join(', ')}` : '');
 
   // allowedMentions vide : on affiche les mentions sans notifier les personnes.
   return {
