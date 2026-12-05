@@ -3,13 +3,12 @@ const {
   Client,
   GatewayIntentBits,
   Events,
-  AttachmentBuilder,
-  EmbedBuilder,
   SlashCommandBuilder,
   PermissionFlagsBits,
   MessageFlags,
 } = require('discord.js');
 const { scanGuild } = require('./scanner');
+const { buildReport } = require('./report');
 const stateStore = require('./state');
 
 const { DISCORD_TOKEN, GUILD_ID, CHANNEL_ID } = process.env;
@@ -58,10 +57,6 @@ client.once(Events.ClientReady, async (c) => {
   console.log('Commande /inactifs enregistrée sur le serveur.');
 });
 
-function fmtDate(d) {
-  return d ? d.toISOString().slice(0, 10) : '?';
-}
-
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand() || interaction.commandName !== 'inactifs') return;
 
@@ -99,52 +94,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
     stateStore.save(state);
 
     await interaction.editReply('⏳ Récupération de la liste des membres…');
-    const members = await guild.members.fetch();
-    const humans = members.filter((m) => !m.user.bot);
-    const silent = humans
-      .filter((m) => !state.speakers.has(m.id))
-      .sort((a, b) => (a.joinedTimestamp ?? 0) - (b.joinedTimestamp ?? 0));
-
-    const lines = silent.map(
-      (m) => `${m.user.tag}\t${m.displayName}\t${m.id}\tarrivé le ${fmtDate(m.joinedAt)}`,
-    );
-    const preview = silent
-      .first(30)
-      .map((m) => `<@${m.id}>`)
-      .join(' ');
-
-    const embed = new EmbedBuilder()
-      .setTitle('Membres n’ayant jamais parlé')
-      .setColor(0xe67e22)
-      .setDescription(
-        silent.size === 0
-          ? 'Tout le monde a déjà envoyé au moins un message 🎉'
-          : `${preview}${silent.size > 30 ? `\n… et ${silent.size - 30} autres (voir le fichier joint)` : ''}`,
-      )
-      .addFields(
-        { name: 'Silencieux', value: `${silent.size} / ${humans.size} membres`, inline: true },
-        { name: 'Salons lus', value: String(result.channels), inline: true },
-        { name: 'Nouveaux messages lus', value: String(result.messages), inline: true },
-      )
-      .setTimestamp();
-
-    if (result.skipped.length) {
-      embed.addFields({
-        name: '⚠️ Salons inaccessibles (permissions manquantes)',
-        value: result.skipped.slice(0, 20).map((n) => `#${n}`).join(', ').slice(0, 1024),
-      });
-    }
-
-    const files = silent.size
-      ? [
-          new AttachmentBuilder(Buffer.from(`pseudo\tnom affiché\tid\tarrivée\n${lines.join('\n')}\n`, 'utf8'), {
-            name: 'membres-silencieux.tsv',
-          }),
-        ]
-      : [];
-
-    // allowedMentions vide : on affiche les mentions sans notifier les personnes.
-    await interaction.editReply({ content: '', embeds: [embed], files, allowedMentions: { parse: [] } });
+    const report = await buildReport(guild, state, result);
+    // Le jeton d'une interaction expire après 15 min : si le scan a été long, on poste directement.
+    await interaction.editReply(report).catch(() => interaction.channel.send(report));
   } catch (err) {
     console.error(err);
     await interaction.editReply(`❌ Erreur pendant le scan : ${err.message}`).catch(() => {});

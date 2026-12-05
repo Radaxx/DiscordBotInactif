@@ -13,6 +13,19 @@ Bot Discord qui liste les membres du serveur qui **n'ont jamais envoyé de messa
 
 > Limites : un message supprimé avant le scan ne compte pas. Les salons que le bot ne peut pas lire sont signalés dans la réponse. Les fils privés archivés ne sont pas lus. Parler uniquement en vocal ne compte pas comme « avoir parlé ».
 
+## Utilisation sans rien installer (GitHub Actions) — recommandé
+
+Le scan tourne sur les serveurs de GitHub et le résultat est posté dans le salon. Pas besoin de Node sur votre PC.
+
+1. Faites les étapes 1 et 2 de l'installation ci-dessous (intent + invitation du bot).
+2. Sur GitHub : **Settings → Secrets and variables → Actions → New repository secret**
+   - Name : `DISCORD_TOKEN`
+   - Secret : le token de votre bot
+3. Onglet **Actions** → *Lister les membres inactifs* → **Run workflow**.
+   Au bout de quelques minutes, le résultat apparaît dans le salon configuré.
+
+Dans ce mode, la commande `/inactifs` n'est pas disponible : elle demande que le bot tourne en continu. Il suffit de relancer le workflow chaque fois que vous voulez une liste à jour.
+
 ## Installation
 
 1. **Portail développeur** (https://discord.com/developers/applications → votre application → *Bot*) :
@@ -23,7 +36,7 @@ Bot Discord qui liste les membres du serveur qui **n'ont jamais envoyé de messa
    https://discord.com/oauth2/authorize?client_id=1578773403282706603&scope=bot+applications.commands&permissions=101376
    ```
    Pour qu'il lise *tous* les salons, donnez-lui accès aux salons privés (ou un rôle qui les voit).
-3. **Lancer le bot** (Node.js 18 ou plus récent) :
+3. **Lancer le bot en continu** (optionnel, donne accès à `/inactifs`, demande Node.js 18 ou plus récent) :
    ```bash
    npm install
    cp .env.example .env   # puis collez votre token dans DISCORD_TOKEN
