@@ -5,8 +5,9 @@ function fmtDate(d) {
   return d ? d.toISOString().slice(0, 10) : '?';
 }
 
-async function buildReport(guild, state, result, { mentions = true } = {}) {
-  const members = await guild.members.fetch();
+// `members` peut être fourni pour éviter de redemander la liste (requête très limitée par Discord).
+async function buildReport(guild, state, result, { mentions = true, members } = {}) {
+  members ??= await guild.members.fetch();
   const humans = members.filter((m) => !m.user.bot);
   const silent = humans
     .filter((m) => !state.speakers.has(m.id))

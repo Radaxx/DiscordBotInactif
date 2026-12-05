@@ -41,6 +41,11 @@ client.once('clientReady', async () => {
     }
 
     const state = stateStore.load();
+    console.log(
+      state.lastFullScan
+        ? `État précédent chargé : ${state.speakers.size} personnes ayant déjà parlé (scan du ${state.lastFullScan}).`
+        : 'Aucun état précédent : scan complet.',
+    )
     if (FULL_SCAN === 'true') {
       state.speakers.clear();
       state.lastSeen = {};
@@ -52,8 +57,9 @@ client.once('clientReady', async () => {
     console.log(`Scan terminé : ${result.channels} salons, ${result.messages} nouveaux messages.`);
 
     // Essaie plusieurs formats, du plus riche au plus simple, et journalise ce qui bloque.
-    const withMentions = await buildReport(guild, state, result);
-    const withNames = await buildReport(guild, state, result, { mentions: false });
+    const members = await guild.members.fetch();
+    const withMentions = await buildReport(guild, state, result, { members });
+    const withNames = await buildReport(guild, state, result, { members, mentions: false });
     const attempts = [
       ['carte avec mentions + fichier', withMentions.embedMessage],
       ['carte avec noms (sans mentions) + fichier', withNames.embedMessage],

@@ -31,7 +31,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data
-          key: inactifs-state-${{ github.run_id }}
+          key: inactifs-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: inactifs-state-
 
       - name: Scanner le serveur et poster le résultat
@@ -47,4 +47,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: data
-          key: inactifs-state-${{ github.run_id }}
+          key: inactifs-state-${{ github.run_id }}-${{ github.run_attempt }}
