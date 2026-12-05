@@ -47,6 +47,7 @@ client.once('clientReady', async () => {
         : 'Aucun état précédent : scan complet.',
     )
     if (FULL_SCAN === 'true') {
+      console.log('Option « complet » cochée : on repart de zéro et on relit tout.');
       state.speakers.clear();
       state.lastSeen = {};
     }
@@ -75,6 +76,13 @@ client.once('clientReady', async () => {
         break;
       } catch (err) {
         console.warn(`Échec de l'envoi (format : ${label}) : [${err.code}] ${err.message}`);
+        if (err.code === 20062) {
+          console.warn(
+            `→ #${channel.name} est probablement un salon lié à un jeu (ex. chat de guilde World of Warcraft) : ` +
+              'Discord y interdit les messages de bots. Relancez en indiquant un autre salon dans le champ « salon ».',
+          );
+          break;
+        }
       }
     }
     if (!sent) throw new Error("Impossible de poster dans le salon, quel que soit le format (voir les erreurs ci-dessus).");

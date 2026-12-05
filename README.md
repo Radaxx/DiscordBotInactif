@@ -23,6 +23,9 @@ Le scan tourne sur les serveurs de GitHub et le résultat est posté dans le sal
    - Secret : le token de votre bot
 3. Onglet **Actions** → *Lister les membres inactifs* → **Run workflow**.
    Au bout de quelques minutes, le résultat apparaît dans le salon configuré.
+   - Le champ **salon** permet de choisir où poster (ID du salon : clic droit sur le salon → *Copier l'identifiant*, après avoir activé le *Mode développeur* dans Paramètres → Avancés).
+   - Pour changer le salon par défaut : Settings → Secrets and variables → Actions → onglet **Variables** → `CHANNEL_ID`.
+   - ⚠️ Les salons liés à un jeu (ex. chat de guilde World of Warcraft) refusent les messages de bots (erreur 20062) : choisissez un salon Discord classique.
 
 Dans ce mode, la commande `/inactifs` n'est pas disponible : elle demande que le bot tourne en continu. Il suffit de relancer le workflow chaque fois que vous voulez une liste à jour.
 
