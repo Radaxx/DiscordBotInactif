@@ -1,0 +1,48 @@
+name: Résumé des conversations
+
+on:
+  workflow_dispatch:
+    inputs:
+      heures:
+        description: "Résumer les messages des X dernières heures"
+        type: number
+        default: 24
+      salon_source:
+        description: "ID du salon à résumer (vide = variable SUMMARY_SOURCE_ID, sinon tous les salons)"
+        type: string
+        default: ""
+      salon:
+        description: "ID du salon où poster le résumé (vide = variable SUMMARY_CHANNEL_ID, sinon CHANNEL_ID)"
+        type: string
+        default: ""
+  # Pour un résumé automatique, décommentez (heure UTC) :
+  # schedule:
+  #   - cron: "47 19 * * *"
+
+concurrency:
+  group: resume
+  cancel-in-progress: false
+
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Résumer et poster
+        run: node src/summary.js
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GUILD_ID: "1569153457204633740"
+          HOURS: ${{ inputs.heures || 24 }}
+          SOURCE_CHANNEL_ID: ${{ inputs.salon_source || vars.SUMMARY_SOURCE_ID }}
+          TARGET_CHANNEL_ID: ${{ inputs.salon || vars.SUMMARY_CHANNEL_ID || vars.CHANNEL_ID }}

@@ -29,6 +29,23 @@ Le scan tourne sur les serveurs de GitHub et le résultat est posté dans le sal
 
 Dans ce mode, la commande `/inactifs` n'est pas disponible : elle demande que le bot tourne en continu. Il suffit de relancer le workflow chaque fois que vous voulez une liste à jour.
 
+## Résumé des conversations (GitHub Actions)
+
+Le workflow **Résumé des conversations** lit les messages des X dernières heures, les fait résumer par Claude (API Anthropic) et poste le résumé dans un salon.
+
+Mise en place (une seule fois) :
+1. Portail développeur Discord → *Bot* → activez **Message Content Intent**. Sans lui, le bot ne voit pas le texte des messages.
+2. Créez une clé API sur https://platform.claude.com (*API Keys*). L'utilisation est payante, au nombre de tokens.
+3. GitHub → Settings → Secrets and variables → Actions :
+   - onglet *Secrets* : `ANTHROPIC_API_KEY` = la clé ;
+   - onglet *Variables* (facultatif) : `SUMMARY_SOURCE_ID` = salon à résumer, `SUMMARY_CHANNEL_ID` = salon où poster.
+
+Ensuite : Actions → *Résumé des conversations* → **Run workflow** et choisissez le nombre d'heures. Laissez « salon_source » vide et sans variable pour résumer tous les salons lisibles.
+
+Pour un résumé automatique chaque jour, décommentez le bloc `schedule` dans `.github/workflows/resume.yml`.
+
+> Le texte des messages de la période est envoyé à l'API Anthropic pour produire le résumé. Le résumé ne notifie personne. Le journal du workflow affiche seulement le nombre de messages, jamais leur contenu.
+
 ## Installation
 
 1. **Portail développeur** (https://discord.com/developers/applications → votre application → *Bot*) :
