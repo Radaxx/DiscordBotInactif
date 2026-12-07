@@ -251,4 +251,17 @@ client.once('clientReady', async () => {
   }
 });
 
-client.login(DISCORD_TOKEN);
+client.login(DISCORD_TOKEN).catch((err) => {
+  if (/disallowed intents/i.test(err.message)) {
+    console.error(
+      "Discord refuse la connexion : une option « Privileged Gateway Intents » n'est pas activée.\n" +
+        "→ https://discord.com/developers/applications → votre application → onglet Bot → " +
+        "Activez « Server Members Intent » ET « Message Content Intent », puis « Save Changes ».",
+    );
+  } else if (/token/i.test(err.message)) {
+    console.error('Token Discord invalide : vérifiez le secret DISCORD_TOKEN.');
+  } else {
+    console.error(err);
+  }
+  process.exit(1);
+});
