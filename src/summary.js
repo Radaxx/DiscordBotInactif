@@ -13,6 +13,13 @@ if (!DISCORD_TOKEN || !GUILD_ID || !TARGET_CHANNEL_ID) {
   console.error('Variables manquantes : DISCORD_TOKEN, GUILD_ID et TARGET_CHANNEL_ID sont obligatoires.');
   process.exit(1);
 }
+if (!process.env.ANTHROPIC_API_KEY?.trim()) {
+  console.error(
+    'Clé API Anthropic manquante : créez le secret ANTHROPIC_API_KEY ' +
+      '(GitHub → Settings → Secrets and variables → Actions → onglet Secrets → New repository secret).',
+  );
+  process.exit(1);
+}
 if (!Number.isFinite(HOURS) || HOURS <= 0 || HOURS > 24 * 30) {
   console.error(`Nombre d'heures invalide : « ${process.env.HOURS} » (entre 1 et 720).`);
   process.exit(1);
